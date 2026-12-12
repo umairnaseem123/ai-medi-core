@@ -28,6 +28,7 @@ import { PatientPortalModule } from './patient-portal/patient-portal.module';
 import { AuditLogsModule } from './audit-logs/audit-logs.module';
 import { AnalyticsModule } from './analytics/analytics.module';
 import { NotificationsModule } from './notifications/notifications.module';
+import { AiIntegrationModule } from './ai-integration/ai-integration.module';
 
 @Module({
   imports: [
@@ -59,6 +60,7 @@ import { NotificationsModule } from './notifications/notifications.module';
         AuditLogsModule,
         AnalyticsModule,
         NotificationsModule,
+        AiIntegrationModule,
   ],
   providers: [
     // Throttle first, so abusive traffic is rejected before auth work
