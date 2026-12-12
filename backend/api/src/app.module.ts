@@ -27,6 +27,7 @@ import { CareRecordsModule } from './care-records/care-records.module';
 import { PatientPortalModule } from './patient-portal/patient-portal.module';
 import { AuditLogsModule } from './audit-logs/audit-logs.module';
 import { AnalyticsModule } from './analytics/analytics.module';
+import { NotificationsModule } from './notifications/notifications.module';
 
 @Module({
   imports: [
@@ -57,6 +58,7 @@ import { AnalyticsModule } from './analytics/analytics.module';
         PatientPortalModule,
         AuditLogsModule,
         AnalyticsModule,
+        NotificationsModule,
   ],
   providers: [
     // Throttle first, so abusive traffic is rejected before auth work

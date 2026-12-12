@@ -493,3 +493,26 @@ model PasswordResetToken {
 
   @@index([userId])
 }
+enum NotificationType {
+  INFO
+  LAB_URGENT
+  LOW_STOCK
+  APPOINTMENT
+  SYSTEM
+}
+
+model Notification {
+  id         String           @id @default(uuid())
+  hospitalId String
+  userId     String
+  type       NotificationType @default(INFO)
+  title      String
+  message    String
+  entity     String?
+  entityId   String?
+  readAt     DateTime?
+  createdAt  DateTime         @default(now())
+
+  @@index([userId, readAt, createdAt])
+  @@index([hospitalId])
+}
