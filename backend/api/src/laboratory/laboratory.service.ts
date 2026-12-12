@@ -3,19 +3,24 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../database/prisma.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import { CreateLabOrderDto } from './dto/create-lab-order.dto';
 import { EnterResultDto } from './dto/enter-result.dto';
 import { UpdateLabStatusDto } from './dto/update-lab-status.dto';
 
 @Injectable()
 export class LaboratoryService {
+  private readonly logger = new Logger(LaboratoryService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   private requireHospital(hospitalId: string | null): string {
@@ -50,6 +55,23 @@ export class LaboratoryService {
       entity: 'LabOrder',
       entityId: order.id,
     });
+
+    // Alert the lab team about urgent orders. Best effort: a failed alert
+    // must never fail the order itself.
+    if (order.priority === 'URGENT') {
+      try {
+        await this.notifications.notify(hid, {
+          roles: ['LAB_TECH'],
+          type: 'LAB_URGENT',
+          title: 'Urgent lab order',
+          message: `${order.testName} ordered for MRN ${patient.mrn}`,
+          entity: 'LabOrder',
+          entityId: order.id,
+        });
+      } catch (e) {
+        this.logger.warn(`Urgent lab notification failed: ${String(e)}`);
+      }
+    }
     return order;
   }
 

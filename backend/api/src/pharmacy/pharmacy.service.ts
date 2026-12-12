@@ -3,18 +3,30 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../database/prisma.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import { CreatePrescriptionDto } from './dto/create-prescription.dto';
 import { UpdatePrescriptionStatusDto } from './dto/update-prescription-status.dto';
 
+interface LowStockHit {
+  id: string;
+  name: string;
+  quantity: number;
+  reorderAt: number;
+}
+
 @Injectable()
 export class PharmacyService {
+  private readonly logger = new Logger(PharmacyService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   private requireHospital(hospitalId: string | null): string {
@@ -113,6 +125,9 @@ export class PharmacyService {
       throw new ConflictException('Prescription is already closed');
     }
 
+    // Medicines that dropped to or below their reorder level in this dispense
+    const lowStockHits: LowStockHit[] = [];
+
     let updated;
     if (dto.status === 'CANCELLED') {
       updated = await this.prisma.prescription.update({
@@ -148,7 +163,7 @@ export class PharmacyService {
               `Medicine not in inventory: ${item.medicine}`,
             );
           }
-                    // Doctor-prescribed quantity (defaults to 1 in the database)
+          // Doctor-prescribed quantity (defaults to 1 in the database)
           const qty = item.quantity;
           // Conditional decrement: only succeeds while stock is sufficient
           const deducted = await tx.medicine.updateMany({
@@ -170,6 +185,21 @@ export class PharmacyService {
               reason: `Prescription ${id}`,
             },
           });
+
+          // Alert only when stock crosses the reorder level, not on every
+          // dispense while it is already low
+          const after = medicine.quantity - qty;
+          if (
+            medicine.quantity > medicine.reorderAt &&
+            after <= medicine.reorderAt
+          ) {
+            lowStockHits.push({
+              id: medicine.id,
+              name: medicine.name,
+              quantity: after,
+              reorderAt: medicine.reorderAt,
+            });
+          }
         }
 
         return tx.prescription.findUniqueOrThrow({
@@ -186,6 +216,23 @@ export class PharmacyService {
       entity: 'Prescription',
       entityId: id,
     });
+
+    // The transaction has committed, so these alerts are real. Best effort:
+    // a failed alert must never fail the dispense.
+    for (const hit of lowStockHits) {
+      try {
+        await this.notifications.notify(hid, {
+          roles: ['PHARMACIST', 'HOSPITAL_ADMIN'],
+          type: 'LOW_STOCK',
+          title: 'Low stock',
+          message: `${hit.name} is down to ${hit.quantity} (reorder level ${hit.reorderAt})`,
+          entity: 'Medicine',
+          entityId: hit.id,
+        });
+      } catch (e) {
+        this.logger.warn(`Low stock notification failed: ${String(e)}`);
+      }
+    }
     return updated;
   }
 }
