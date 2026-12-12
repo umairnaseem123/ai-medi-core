@@ -73,6 +73,6 @@
     "bcrypt@6.0.0": true
   },
   "prisma": {
-    "seed": "ts-node prisma/seed.ts"
+    "seed": "ts-node prisma/seed.ts && ts-node prisma/seed-platform.ts"
   }
 }

@@ -74,6 +74,8 @@ model Hospital {
   organization   Organization @relation(fields: [organizationId], references: [id])
   name           String
   code           String       @unique
+  status         HospitalStatus @default(ACTIVE)
+  subscription   Subscription?
   address        String?
   phone          String?
   email          String?
@@ -515,4 +517,35 @@ model Notification {
 
   @@index([userId, readAt, createdAt])
   @@index([hospitalId])
+}
+
+enum HospitalStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum SubscriptionPlan {
+  TRIAL
+  STARTER
+  PROFESSIONAL
+  ENTERPRISE
+}
+
+enum SubscriptionStatus {
+  TRIALING
+  ACTIVE
+  PAST_DUE
+  CANCELLED
+}
+
+model Subscription {
+  id                 String             @id @default(uuid())
+  hospitalId         String             @unique
+  hospital           Hospital           @relation(fields: [hospitalId], references: [id])
+  plan               SubscriptionPlan   @default(TRIAL)
+  status             SubscriptionStatus @default(TRIALING)
+  currentPeriodStart DateTime           @default(now())
+  currentPeriodEnd   DateTime?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
 }

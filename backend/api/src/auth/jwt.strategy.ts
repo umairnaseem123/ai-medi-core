@@ -25,9 +25,19 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     // changed role cannot be abused until the token expires.
     const user = await this.prisma.user.findUnique({
       where: { id: payload.sub },
-      select: { id: true, role: true, hospitalId: true, status: true },
+      select: {
+        id: true,
+        role: true,
+        hospitalId: true,
+        status: true,
+        // A suspended hospital locks out all of its users at once
+        hospital: { select: { status: true } },
+      },
     });
     if (!user || user.status !== 'ACTIVE') {
+      throw new UnauthorizedException();
+    }
+    if (user.hospital?.status === 'SUSPENDED') {
       throw new UnauthorizedException();
     }
     return {

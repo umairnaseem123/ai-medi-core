@@ -29,6 +29,7 @@ import { AuditLogsModule } from './audit-logs/audit-logs.module';
 import { AnalyticsModule } from './analytics/analytics.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { AiIntegrationModule } from './ai-integration/ai-integration.module';
+import { SuperAdminModule } from './super-admin/super-admin.module';
 
 @Module({
   imports: [
@@ -61,6 +62,7 @@ import { AiIntegrationModule } from './ai-integration/ai-integration.module';
         AnalyticsModule,
         NotificationsModule,
         AiIntegrationModule,
+        SuperAdminModule,
   ],
   providers: [
     // Throttle first, so abusive traffic is rejected before auth work
